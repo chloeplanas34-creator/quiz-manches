@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Manches — Le grand jeu de quiz</title>
+<meta name="claude:search" content="Jeu de quiz télévisé multijoueur à quatre manches : un Sprint de 2 minutes, un QCM, un Duo (une réponse montrée et une cachée, façon coup d'envoi des 12 Coups de midi) et un Vrai ou Faux. On gagne des points pour les bonnes réponses, avec bonus de série et de rapidité, et on remporte les manches et la partie. Thèmes au choix, thèmes mélangés ou logique à difficulté croissante.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg1:#1a0b3d; --bg2:#2d1066; --bg3:#0c0824;
+  --card:rgba(255,255,255,.07); --card-b:rgba(255,255,255,.14);
+  --gold:#ffd23f; --gold2:#ff9a1f;
+  --teal:#2fe6c6; --coral:#ff5d73; --violet:#a06bff; --blue:#4d9bff;
+  --green:#3ddc84; --red:#ff4d5e;
+  --ink:#ffffff; --muted:rgba(255,255,255,.62);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Poppins',sans-serif;color:var(--ink);
+  background:radial-gradient(1200px 700px at 15% -10%,#3b1b80 0%,transparent 55%),
+             radial-gradient(1000px 600px at 110% 10%,#5a1f6e 0%,transparent 50%),
+             linear-gradient(160deg,var(--bg1),var(--bg3));
+  background-attachment:fixed;min-height:100vh;overflow-x:hidden;
+  -webkit-tap-highlight-color:transparent;
+}
+h1,h2,h3,.disp{font-family:'Fredoka',sans-serif;font-weight:700;letter-spacing:.3px}
+#app{max-width:860px;margin:0 auto;padding:22px 18px 60px;min-height:100vh;display:flex;flex-direction:column;justify-content:center}
+.screen{animation:pop .35s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--card-b);border-radius:24px;padding:26px;backdrop-filter:blur(12px);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.center{text-align:center}
+.logo{font-size:clamp(34px,8vw,64px);line-height:1;background:linear-gradient(120deg,var(--gold),var(--coral) 60%,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 20px rgba(255,120,60,.25))}
+.logo small{display:block;font-size:clamp(13px,3vw,17px);font-weight:500;color:var(--muted);-webkit-text-fill-color:var(--muted);margin-top:8px;letter-spacing:3px;text-transform:uppercase}
+.sub{color:var(--muted);font-size:15px;margin-top:6px}
+.btn{font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px;border:none;border-radius:16px;padding:15px 22px;cursor:pointer;color:#20103a;background:linear-gradient(120deg,var(--gold),var(--gold2));box-shadow:0 10px 24px rgba(255,150,40,.35);transition:transform .12s,box-shadow .12s,filter .12s;width:100%}
+.btn:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(255,150,40,.45)}
+.btn:active{transform:translateY(0)}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--card-b);box-shadow:none}
+.btn.ghost:hover{background:rgba(255,255,255,.14)}
+.btn.sm{font-size:15px;padding:11px 16px;width:auto}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--card-b);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600}
+.label{font-size:13px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:600;margin:4px 0 10px}
+input[type=text]{width:100%;background:rgba(0,0,0,.22);border:1px solid var(--card-b);color:#fff;font-family:'Poppins';font-size:16px;padding:13px 15px;border-radius:13px;outline:none}
+input[type=text]:focus{border-color:var(--teal)}
+.grid{display:grid;gap:12px}
+.opts{display:grid;gap:13px;grid-template-columns:1fr 1fr}
+@media(max-width:560px){.opts{grid-template-columns:1fr}}
+.opt{position:relative;text-align:left;font-family:'Poppins';font-weight:600;font-size:17px;color:#fff;background:var(--card);border:1.5px solid var(--card-b);border-radius:16px;padding:17px 18px;cursor:pointer;transition:transform .1s,border-color .15s,background .15s;display:flex;align-items:center;gap:13px}
+.opt:hover:not(:disabled){transform:translateY(-2px);border-color:var(--violet);background:rgba(160,107,255,.14)}
+.opt:disabled{cursor:default}
+.opt .key{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.12);font-family:'Fredoka';font-weight:700;font-size:15px}
+.opt.good{border-color:var(--green);background:rgba(61,220,132,.2);animation:goodp .4s}
+.opt.bad{border-color:var(--red);background:rgba(255,77,94,.2)}
+@keyframes goodp{0%{transform:scale(1)}40%{transform:scale(1.03)}100%{transform:scale(1)}}
+.chip{display:inline-block;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;padding:5px 11px;border-radius:999px}
+.tbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.q{font-size:clamp(20px,4.2vw,27px);font-weight:600;font-family:'Fredoka';line-height:1.25;margin:6px 0 20px}
+.timerwrap{height:12px;background:rgba(0,0,0,.3);border-radius:999px;overflow:hidden;margin-bottom:18px}
+.timerbar{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,var(--teal),var(--blue));transition:width .1s linear}
+.timerbar.low{background:linear-gradient(90deg,var(--coral),var(--red))}
+.score-fly{position:fixed;font-family:'Fredoka';font-weight:700;font-size:28px;color:var(--gold);pointer-events:none;z-index:50;text-shadow:0 3px 10px rgba(0,0,0,.4);animation:fly 1s ease-out forwards}
+@keyframes fly{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1;transform:translateY(-10px) scale(1.1)}100%{opacity:0;transform:translateY(-70px) scale(1)}}
+.lb{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:var(--card);border:1px solid var(--card-b);margin-bottom:10px}
+.lb .rank{font-family:'Fredoka';font-weight:700;font-size:22px;width:34px;text-align:center}
+.lb .nm{font-weight:600;font-size:17px;flex:1}
+.lb .pts{font-family:'Fredoka';font-weight:700;font-size:20px;color:var(--gold)}
+.lb.win{border-color:var(--gold);background:linear-gradient(120deg,rgba(255,210,63,.18),rgba(255,154,31,.1))}
+.steps{display:flex;gap:8px;justify-content:center;margin:14px 0 2px;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:var(--muted);padding:7px 12px;border-radius:999px;background:var(--card);border:1px solid var(--card-b)}
+.step.active{color:#20103a;background:linear-gradient(120deg,var(--gold),var(--gold2));border-color:transparent}
+.step.done{color:var(--teal)}
+.big-num{font-family:'Fredoka';font-weight:700;font-size:clamp(46px,14vw,90px);line-height:1}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:4px}
+@media(max-width:560px){.duo{grid-template-columns:1fr}}
+.duocard{border-radius:20px;padding:24px 18px;text-align:center;cursor:pointer;border:2px solid var(--card-b);background:var(--card);transition:transform .12s,border-color .15s;min-height:150px;display:flex;flex-direction:column;justify-content:center;gap:10px}
+.duocard:hover:not(.locked){transform:translateY(-3px) scale(1.01);border-color:var(--gold)}
+.duocard .tag{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.duocard .val{font-family:'Fredoka';font-weight:700;font-size:clamp(19px,4.5vw,24px);line-height:1.2}
+.duocard.hidden-card .val{color:var(--violet);font-size:40px}
+.duocard.good{border-color:var(--green);background:rgba(61,220,132,.18)}
+.duocard.bad{border-color:var(--red);background:rgba(255,77,94,.18)}
+.vf{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+.vfbtn{font-family:'Fredoka';font-weight:700;font-size:26px;padding:30px 10px;border-radius:20px;border:2px solid var(--card-b);cursor:pointer;color:#fff;transition:transform .12s,border-color .15s,background .15s}
+.vfbtn.vrai{background:rgba(61,220,132,.12)}
+.vfbtn.faux{background:rgba(255,77,94,.12)}
+.vfbtn:hover:not(:disabled){transform:translateY(-3px)}
+.vfbtn.vrai:hover:not(:disabled){border-color:var(--green)}
+.vfbtn.faux:hover:not(:disabled){border-color:var(--red)}
+.vfbtn.good{border-color:var(--green);background:rgba(61,220,132,.3)}
+.vfbtn.bad{border-color:var(--red);background:rgba(255,77,94,.3)}
+.feedback{text-align:center;font-family:'Fredoka';font-weight:700;font-size:22px;margin-top:16px;min-height:28px}
+.feedback.ok{color:var(--green)}.feedback.no{color:var(--coral)}
+.statbox{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:4px}
+.statbox>div{background:var(--card);border:1px solid var(--card-b);border-radius:14px;padding:12px;text-align:center}
+.statbox .n{font-family:'Fredoka';font-weight:700;font-size:24px}
+.statbox .l{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+.themegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:11px}
+.theme{cursor:pointer;border:1.5px solid var(--card-b);background:var(--card);border-radius:16px;padding:16px 12px;text-align:center;transition:transform .12s,border-color .15s;font-weight:600;font-size:15px}
+.theme:hover{transform:translateY(-2px);border-color:var(--teal)}
+.theme.sel{border-color:var(--gold);background:linear-gradient(120deg,rgba(255,210,63,.18),rgba(160,107,255,.12))}
+.theme .emo{font-size:28px;display:block;margin-bottom:6px}
+.counter{display:flex;align-items:center;gap:14px;justify-content:center}
+.counter button{width:46px;height:46px;border-radius:50%;border:1px solid var(--card-b);background:var(--card);color:#fff;font-size:26px;font-family:'Fredoka';cursor:pointer;line-height:1}
+.counter button:hover{background:rgba(255,255,255,.14)}
+.counter .v{font-family:'Fredoka';font-weight:700;font-size:40px;min-width:50px;text-align:center}
+.mini{font-size:13px;color:var(--muted)}
+.serie{display:inline-flex;align-items:center;gap:6px;color:var(--gold);font-weight:700;font-family:'Fredoka';font-size:15px}
+canvas#confetti{position:fixed;inset:0;pointer-events:none;z-index:40}
+.turnbadge{display:inline-block;background:linear-gradient(120deg,var(--violet),var(--blue));padding:8px 18px;border-radius:999px;font-weight:700;font-family:'Fredoka';font-size:16px;margin-bottom:12px}
+.footer-note{text-align:center;color:var(--muted);font-size:12px;margin-top:18px}
+.crown{filter:drop-shadow(0 4px 14px rgba(255,210,63,.5))}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div id="app"></div>
+
+<script>
+/* ============================= BANQUE DE QUESTIONS ============================= */
+// Chaque question : { q, a (bonne réponse), w: [mauvaises], }
+const BANK = {
+  "Histoire":{emo:"🏛️",color:"--coral",qs:[
+    {q:"En quelle année débute la Révolution française ?",a:"1789",w:["1799","1769","1804"]},
+    {q:"Qui fut le premier empereur des Français ?",a:"Napoléon Bonaparte",w:["Louis XVI","Charlemagne","Louis XIV"]},
+    {q:"En quelle année se termine la Seconde Guerre mondiale ?",a:"1945",w:["1944","1946","1939"]},
+    {q:"Quel mur est tombé en 1989 ?",a:"Le mur de Berlin",w:["La muraille de Chine","Le mur de l'Atlantique","Le mur des Lamentations"]},
+    {q:"Qui atteint l'Amérique en 1492 ?",a:"Christophe Colomb",w:["Vasco de Gama","Magellan","Marco Polo"]},
+    {q:"Quelle reine d'Égypte fut liée à Jules César ?",a:"Cléopâtre",w:["Néfertiti","Hatchepsout","Isis"]},
+    {q:"En quelle année l'Homme a-t-il marché sur la Lune ?",a:"1969",w:["1961","1972","1958"]},
+    {q:"Quel roi de France est surnommé le Roi-Soleil ?",a:"Louis XIV",w:["Louis XV","François Ier","Henri IV"]},
+    {q:"Qui a lancé l'Appel du 18 juin 1940 ?",a:"Charles de Gaulle",w:["Philippe Pétain","Georges Clemenceau","Jean Moulin"]},
+    {q:"Quelle civilisation a bâti les pyramides de Gizeh ?",a:"Les Égyptiens",w:["Les Mayas","Les Romains","Les Grecs"]},
+    {q:"En quelle année commence la Première Guerre mondiale ?",a:"1914",w:["1918","1912","1920"]},
+    {q:"Quel empereur romain célèbre a été assassiné aux ides de mars ?",a:"Jules César",w:["Néron","Auguste","Caligula"]},
+  ]},
+  "Géographie":{emo:"🌍",color:"--teal",qs:[
+    {q:"Quelle est la capitale de l'Australie ?",a:"Canberra",w:["Sydney","Melbourne","Perth"]},
+    {q:"Quel est le plus haut sommet du monde ?",a:"L'Everest",w:["Le K2","Le Mont Blanc","Le Kilimandjaro"]},
+    {q:"Dans quel pays se trouve la tour de Pise ?",a:"L'Italie",w:["L'Espagne","La Grèce","Le Portugal"]},
+    {q:"Quel est le plus grand océan du monde ?",a:"Le Pacifique",w:["L'Atlantique","L'Indien","L'Arctique"]},
+    {q:"Quelle est la capitale du Japon ?",a:"Tokyo",w:["Kyoto","Osaka","Séoul"]},
+    {q:"Combien y a-t-il de continents sur Terre ?",a:"7",w:["5","6","8"]},
+    {q:"Quel est le plus grand désert chaud du monde ?",a:"Le Sahara",w:["Le Gobi","L'Atacama","Le Kalahari"]},
+    {q:"Quel pays a la forme d'une botte ?",a:"L'Italie",w:["L'Espagne","La Grèce","La Croatie"]},
+    {q:"Quelle est la capitale du Canada ?",a:"Ottawa",w:["Toronto","Montréal","Vancouver"]},
+    {q:"Quel fleuve traverse Paris ?",a:"La Seine",w:["La Loire","Le Rhône","La Garonne"]},
+    {q:"Quel est le plus petit pays du monde ?",a:"Le Vatican",w:["Monaco","Saint-Marin","Le Liechtenstein"]},
+    {q:"Quel est le plus long fleuve d'Afrique ?",a:"Le Nil",w:["Le Congo","Le Niger","Le Zambèze"]},
+  ]},
+  "Sciences":{emo:"🔬",color:"--blue",qs:[
+    {q:"Quel est le symbole chimique de l'eau ?",a:"H₂O",w:["CO₂","O₂","H₂"]},
+    {q:"Combien de pattes a une araignée ?",a:"8",w:["6","10","4"]},
+    {q:"Quelle planète est surnommée la planète rouge ?",a:"Mars",w:["Vénus","Jupiter","Saturne"]},
+    {q:"Quel organe pompe le sang dans le corps ?",a:"Le cœur",w:["Le foie","Les poumons","Le cerveau"]},
+    {q:"Quel gaz les plantes absorbent-elles pour la photosynthèse ?",a:"Le dioxyde de carbone",w:["L'oxygène","L'azote","L'hydrogène"]},
+    {q:"Combien d'os compte le corps humain adulte ?",a:"206",w:["201","150","300"]},
+    {q:"Quel scientifique a formulé la théorie de la relativité ?",a:"Albert Einstein",w:["Isaac Newton","Charles Darwin","Galilée"]},
+    {q:"Quel métal est liquide à température ambiante ?",a:"Le mercure",w:["Le fer","Le plomb","L'or"]},
+    {q:"Quelle est la plus grande planète du système solaire ?",a:"Jupiter",w:["Saturne","Neptune","La Terre"]},
+    {q:"Quelle planète est la plus proche du Soleil ?",a:"Mercure",w:["Vénus","La Terre","Mars"]},
+    {q:"Quelle est la vitesse de la lumière (environ) ?",a:"300 000 km/s",w:["150 000 km/s","30 000 km/s","1 000 km/s"]},
+    {q:"Combien de chromosomes possède l'être humain ?",a:"46",w:["48","44","23"]},
+  ]},
+  "Sport":{emo:"⚽",color:"--green",qs:[
+    {q:"Combien de joueurs par équipe sur un terrain de football ?",a:"11",w:["10","12","9"]},
+    {q:"Tous les combien d'années ont lieu les JO d'été ?",a:"4 ans",w:["2 ans","3 ans","5 ans"]},
+    {q:"Dans quel sport marque-t-on un « ace » ?",a:"Le tennis",w:["Le football","Le basket","Le rugby"]},
+    {q:"Quel pays a remporté la Coupe du monde de football 2018 ?",a:"La France",w:["Le Brésil","L'Allemagne","L'Argentine"]},
+    {q:"Dans quel sport utilise-t-on un green et un fer ?",a:"Le golf",w:["Le hockey","Le cricket","Le polo"]},
+    {q:"Quelle est la distance d'un marathon ?",a:"42,195 km",w:["21 km","50 km","100 km"]},
+    {q:"Combien d'anneaux compte le drapeau olympique ?",a:"5",w:["4","6","3"]},
+    {q:"Quel sport se joue avec un volant ?",a:"Le badminton",w:["Le tennis","Le squash","Le ping-pong"]},
+    {q:"Quel pays est le berceau du judo ?",a:"Le Japon",w:["La Chine","La Corée","Le Brésil"]},
+    {q:"Quelle couleur de maillot porte le leader du Tour de France ?",a:"Jaune",w:["Vert","À pois","Blanc"]},
+    {q:"Combien de points vaut un essai au rugby à XV ?",a:"5",w:["3","4","7"]},
+    {q:"Dans quel sport trouve-t-on un strike et un spare ?",a:"Le bowling",w:["Le baseball","Le cricket","Le curling"]},
+  ]},
+  "Arts & Spectacle":{emo:"🎭",color:"--violet",qs:[
+    {q:"Qui a peint la Joconde ?",a:"Léonard de Vinci",w:["Michel-Ange","Pablo Picasso","Raphaël"]},
+    {q:"Qui a écrit « Les Misérables » ?",a:"Victor Hugo",w:["Émile Zola","Honoré de Balzac","Molière"]},
+    {q:"Combien de touches compte un piano standard ?",a:"88",w:["76","61","100"]},
+    {q:"Quel peintre s'est coupé l'oreille ?",a:"Vincent van Gogh",w:["Claude Monet","Salvador Dalí","Paul Cézanne"]},
+    {q:"Quel instrument a généralement six cordes ?",a:"La guitare",w:["Le violon","La harpe","Le piano"]},
+    {q:"Qui a composé la « Petite musique de nuit » ?",a:"Mozart",w:["Beethoven","Bach","Chopin"]},
+    {q:"Dans quel musée se trouve la Joconde ?",a:"Le Louvre",w:["Le musée d'Orsay","Le Prado","Les Offices"]},
+    {q:"Quel groupe britannique a chanté « Hey Jude » ?",a:"Les Beatles",w:["Les Rolling Stones","Queen","Oasis"]},
+    {q:"Qui a réalisé le film « Titanic » ?",a:"James Cameron",w:["Steven Spielberg","Martin Scorsese","Christopher Nolan"]},
+    {q:"Quelle couleur obtient-on en mélangeant bleu et jaune ?",a:"Le vert",w:["L'orange","Le violet","Le marron"]},
+    {q:"Qui a sculpté « Le Penseur » ?",a:"Auguste Rodin",w:["Camille Claudel","Michel-Ange","Giacometti"]},
+    {q:"Quel est le premier film de la saga Star Wars (1977) ?",a:"Un nouvel espoir",w:["L'Empire contre-attaque","La Menace fantôme","Le Retour du Jedi"]},
+  ]},
+};
+// LOGIQUE — niveau croissant (lvl 1 à 5)
+const LOGIC = [
+  {lvl:1,q:"Complétez la suite : 2, 4, 6, 8, ?",a:"10",w:["9","12","11"]},
+  {lvl:1,q:"Complétez la suite : 5, 10, 15, 20, ?",a:"25",w:["24","30","22"]},
+  {lvl:1,q:"Combien font 3 + 4 × 2 ?",a:"11",w:["14","10","9"]},
+  {lvl:2,q:"Complétez la suite : 2, 4, 8, 16, ?",a:"32",w:["24","18","30"]},
+  {lvl:2,q:"Complétez la suite : 1, 4, 9, 16, ?",a:"25",w:["20","24","36"]},
+  {lvl:2,q:"Si tous les A sont B et tous les B sont C, alors tous les A sont… ?",a:"C",w:["Ni B ni C","Seulement B","Rien de sûr"]},
+  {lvl:3,q:"Complétez la suite : 1, 1, 2, 3, 5, 8, ?",a:"13",w:["11","12","10"]},
+  {lvl:3,q:"Complétez la suite : 3, 6, 11, 18, ?",a:"27",w:["24","29","25"]},
+  {lvl:3,q:"Un train parcourt 60 km en 30 minutes. Quelle est sa vitesse ?",a:"120 km/h",w:["60 km/h","90 km/h","30 km/h"]},
+  {lvl:4,q:"Complétez la suite : 2, 3, 5, 7, 11, ?",a:"13",w:["12","14","15"]},
+  {lvl:4,q:"Complétez la suite : 1, 2, 6, 24, ?",a:"120",w:["96","48","72"]},
+  {lvl:4,q:"Combien de carrés au total dans une grille de 3 × 3 ?",a:"14",w:["9","10","13"]},
+  {lvl:5,q:"Complétez la suite : 4, 9, 16, 25, 36, ?",a:"49",w:["42","48","45"]},
+  {lvl:5,q:"Combien font 2¹⁰ ?",a:"1024",w:["1000","512","2048"]},
+  {lvl:5,q:"Complétez la suite : 1, 11, 21, 1211, ?",a:"111221",w:["112211","11221","1112"]},
+];
+
+/* ============================= UTILITAIRES ============================= */
+const $=s=>document.querySelector(s), app=$("#app");
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+// Audio (bips) — créé au premier clic
+let AC=null;
+function beep(type){try{if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);
+  const t=AC.currentTime;
+  if(type==='ok'){o.frequency.setValueAtTime(660,t);o.frequency.setValueAtTime(880,t+.09);}
+  else if(type==='no'){o.frequency.setValueAtTime(220,t);o.frequency.setValueAtTime(150,t+.12);}
+  else{o.frequency.setValueAtTime(520,t);}
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.18,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.22);
+  o.start(t);o.stop(t+.24);}catch(e){}}
+function initAudio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){}}
+
+// Confetti
+const cc=$("#confetti"),ctx=cc.getContext('2d');let parts=[],raf=null;
+function sizeC(){cc.width=innerWidth;cc.height=innerHeight;}
+sizeC();addEventListener('resize',sizeC);
+function confetti(n=140){const cols=['#ffd23f','#ff5d73','#2fe6c6','#a06bff','#4d9bff','#3ddc84'];
+  for(let i=0;i<n;i++)parts.push({x:innerWidth/2+(Math.random()-.5)*160,y:innerHeight*.35,vx:(Math.random()-.5)*11,vy:Math.random()*-13-4,g:.3+Math.random()*.2,s:5+Math.random()*7,c:cols[Math.random()*cols.length|0],r:Math.random()*6,vr:(Math.random()-.5)*.4,life:120});
+  if(!raf)stepC();}
+function stepC(){ctx.clearRect(0,0,cc.width,cc.height);parts=parts.filter(p=>p.life>0);
+  parts.forEach(p=>{p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.life--;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);ctx.restore();});
+  if(parts.length)raf=requestAnimationFrame(stepC);else{raf=null;ctx.clearRect(0,0,cc.width,cc.height);}}
+
+function flyScore(txt){const e=document.createElement('div');e.className='score-fly';e.textContent=txt;e.style.left=(innerWidth/2-30)+'px';e.style.top=(innerHeight*.4)+'px';document.body.appendChild(e);setTimeout(()=>e.remove(),1000);}
+
+/* ============================= ÉTAT DU JEU ============================= */
+const ROUNDS=[
+  {id:"sprint",name:"Sprint",emo:"⏱️",desc:"2 minutes chrono. Enchaînez un maximum de bonnes réponses !"},
+  {id:"qcm",name:"QCM",emo:"📋",desc:"6 questions à choix multiple. Rapidité et sang-froid."},
+  {id:"duo",name:"Le Duo",emo:"🎯",desc:"Deux propositions : une dévoilée, une cachée. Osez le pari !"},
+  {id:"vf",name:"Vrai ou Faux",emo:"⚖️",desc:"6 affirmations. À vous de trancher."},
+];
+let G=null; // partie en cours
+let T=null; // timer courant
+
+function newGame(players,themeKey){
+  return {
+    players:players.map((n,i)=>({name:n||('Joueur '+(i+1)),total:0,manches:0,roundScore:0})),
+    theme:themeKey, roundIndex:0, screen:'roundIntro',
+  };
+}
+
+// Construit la liste de questions pour un round selon le thème
+function buildPool(){
+  const t=G.theme;
+  if(t==='__logic__'){ return LOGIC.slice().sort((a,b)=>a.lvl-b.lvl).map(x=>({...x,theme:'Logique'})); }
+  let arr=[];
+  if(t==='__mix__'){ for(const k in BANK) arr=arr.concat(BANK[k].qs.map(x=>({...x,theme:k}))); return shuffle(arr); }
+  return shuffle(BANK[t].qs.map(x=>({...x,theme:t})));
+}
+// garantit assez de questions (répète si besoin)
+function take(pool,n,ordered){
+  let out=[]; let src=ordered?pool.slice():shuffle(pool);
+  while(out.length<n){ out=out.concat(ordered?src:shuffle(pool)); }
+  return out.slice(0,n);
+}
+function makeQCM(item){ // retourne {q, options:[{t,ok}], answer}
+  const opts=shuffle([{t:item.a,ok:true},...item.w.map(w=>({t:w,ok:false}))]);
+  return {q:item.q,options:opts,theme:item.theme,lvl:item.lvl};
+}
+
+/* ============================= RENDU DES ÉCRANS ============================= */
+function clearT(){if(T){clearInterval(T);T=null;}}
+
+function render(){ clearT();
+  if(!G){return screenHome();}
+  if(G.screen==='roundIntro')return screenRoundIntro();
+  if(G.screen==='final')return screenFinal();
+  screenHome();
+}
+
+/* ---------- Accueil / configuration ---------- */
+let setup={players:["",""],theme:null};
+function screenHome(){
+  const themes=Object.entries(BANK).map(([k,v])=>`<div class="theme ${setup.theme===k?'sel':''}" data-th="${k}"><span class="emo">${v.emo}</span>${k}</div>`).join('');
+  app.innerHTML=`<div class="screen">
+    <div class="center" style="margin-bottom:20px">
+      <div class="logo">QUIZ MANCHES<small>Le grand jeu de quiz</small></div>
+      <div class="sub">4 manches · points, séries & rapidité · 1 à 4 joueurs</div>
+    </div>
+    <div class="card">
+      <div class="label">① Les joueurs</div>
+      <div id="players" class="grid" style="margin-bottom:8px"></div>
+      <div class="row" style="margin-bottom:22px">
+        <button class="btn ghost sm" id="addP">＋ Ajouter un joueur</button>
+        <button class="btn ghost sm" id="rmP">－ Retirer</button>
+      </div>
+      <div class="label">② Le thème des questions</div>
+      <div class="themegrid" style="margin-bottom:11px">
+        ${themes}
+        <div class="theme ${setup.theme==='__mix__'?'sel':''}" data-th="__mix__"><span class="emo">🎲</span>Thèmes mélangés</div>
+        <div class="theme ${setup.theme==='__logic__'?'sel':''}" data-th="__logic__"><span class="emo">🧠</span>Logique <span class="mini">(difficulté croissante)</span></div>
+      </div>
+      <button class="btn" id="start" style="margin-top:14px">▶ Lancer la partie</button>
+      <div class="footer-note">Astuce : passez l'appareil à chaque joueur quand c'est son tour.</div>
+    </div>
+  </div>`;
+  drawPlayers();
+  $("#addP").onclick=()=>{if(setup.players.length<4){setup.players.push("");drawPlayers();}};
+  $("#rmP").onclick=()=>{if(setup.players.length>1){setup.players.pop();drawPlayers();}};
+  app.querySelectorAll('.theme').forEach(el=>el.onclick=()=>{setup.theme=el.dataset.th;screenHome();});
+  $("#start").onclick=()=>{ initAudio();
+    const names=[...app.querySelectorAll('#players input')].map(i=>i.value.trim());
+    setup.players=names;
+    if(!setup.theme){flash($("#start"),"Choisissez un thème");return;}
+    G=newGame(names,setup.theme); G.screen='roundIntro'; snap(); render();
+  };
+}
+function drawPlayers(){const box=$("#players");if(!box)return;
+  box.innerHTML=setup.players.map((v,i)=>`<input type="text" maxlength="14" placeholder="Nom du joueur ${i+1}" value="${esc(v)}">`).join('');
+}
+function flash(btn,msg){const o=btn.textContent;btn.textContent=msg;btn.style.filter='saturate(1.4)';setTimeout(()=>{btn.textContent=o;btn.style.filter='';},1400);}
+
+/* ---------- Intro de manche + barre de progression ---------- */
+function stepsBar(){
+  return `<div class="steps">`+ROUNDS.map((r,i)=>`<div class="step ${i<G.roundIndex?'done':''} ${i===G.roundIndex?'active':''}">${i<G.roundIndex?'✓':r.emo} ${r.name}</div>`).join('')+`</div>`;
+}
+function themeLabel(){ if(G.theme==='__mix__')return'🎲 Thèmes mélangés'; if(G.theme==='__logic__')return'🧠 Logique'; return BANK[G.theme].emo+' '+G.theme; }
+
+function screenRoundIntro(){
+  const r=ROUNDS[G.roundIndex];
+  // réinitialise les scores de manche
+  G.players.forEach(p=>p.roundScore=0);
+  G._queue=G.players.map((_,i)=>i); // tous les joueurs jouent cette manche
+  app.innerHTML=`<div class="screen">
+    ${stepsBar()}
+    <div class="card center">
+      <div class="chip" style="background:rgba(255,255,255,.1);color:var(--muted);margin-bottom:14px">Manche ${G.roundIndex+1} / 4 · ${themeLabel()}</div>
+      <div style="font-size:64px;line-height:1">${r.emo}</div>
+      <h2 style="font-size:clamp(28px,7vw,44px);margin:6px 0">${r.name}</h2>
+      <div class="sub" style="max-width:420px;margin:0 auto 18px">${r.desc}</div>
+      ${rulesFor(r.id)}
+      <button class="btn" id="go" style="margin-top:20px">C'est parti !</button>
+    </div>
+    ${miniStandings()}
+  </div>`;
+  $("#go").onclick=()=>{ initAudio(); startRoundForNext(); };
+  snap();
+}
+function rulesFor(id){
+  const m={
+    sprint:"⚡ +50 pts/bonne réponse · bonus de série croissant · le chrono défile sans attendre.",
+    qcm:"⚡ +100 pts · bonus de rapidité (jusqu'à +60) et de série.",
+    duo:"⚡ +150 pts si vous visez juste · gros bonus de série. La carte cachée est un pari !",
+    vf:"⚡ +80 pts · bonus de rapidité et de série. 12 s par affirmation.",
+  };
+  return `<div class="pill" style="background:rgba(255,210,63,.12);border-color:rgba(255,210,63,.3)">${m[id]}</div>`;
+}
+function miniStandings(){
+  if(G.roundIndex===0)return'';
+  const sorted=[...G.players].sort((a,b)=>b.total-a.total);
+  return `<div class="card" style="margin-top:14px;padding:16px">
+    <div class="label" style="margin-bottom:8px">Classement général</div>
+    ${sorted.map((p,i)=>`<div class="lb" style="padding:9px 13px;margin-bottom:7px"><div class="rank">${i===0?'👑':i+1}</div><div class="nm">${esc(p.name)}</div><div class="mini" style="margin-right:10px">${p.manches} 🏅</div><div class="pts">${p.total}</div></div>`).join('')}
+  </div>`;
+}
+
+/* ---------- Passage de l'appareil entre joueurs ---------- */
+function startRoundForNext(){
+  if(G._queue.length===0){ return endRound(); }
+  const pi=G._queue[0];
+  const r=ROUNDS[G.roundIndex];
+  if(G.players.length===1){ return launchPlayerRound(pi); }
+  const p=G.players[pi];
+  app.innerHTML=`<div class="screen"><div class="card center" style="padding:40px 26px">
+    <div class="turnbadge">Manche ${G.roundIndex+1} · ${r.emo} ${r.name}</div>
+    <div class="sub">Passez l'appareil à</div>
+    <h2 style="font-size:clamp(30px,9vw,52px);margin:10px 0 4px">${esc(p.name)}</h2>
+    <div class="mini" style="margin-bottom:22px">Prêt·e ? Les autres, pas de triche 👀</div>
+    <button class="btn" id="ready">Je suis prêt·e</button>
+  </div></div>`;
+  $("#ready").onclick=()=>launchPlayerRound(pi);
+}
+function launchPlayerRound(pi){
+  initAudio();
+  const r=ROUNDS[G.roundIndex];
+  if(r.id==='sprint')return playSprint(pi);
+  if(r.id==='qcm')return playQCM(pi);
+  if(r.id==='duo')return playDuo(pi);
+  if(r.id==='vf')return playVF(pi);
+}
+function finishPlayerTurn(pi,gained){
+  G.players[pi].total+=gained;
+  G._queue.shift();
+  showTurnRecap(pi,gained);
+}
+function showTurnRecap(pi,gained){
+  clearT();
+  const p=G.players[pi];
+  const more=G._queue.length>0;
+  app.innerHTML=`<div class="screen"><div class="card center" style="padding:36px 26px">
+    <div style="font-size:52px">🎉</div>
+    <h2 style="margin:6px 0">${esc(p.name)}</h2>
+    <div class="sub">Score sur cette manche</div>
+    <div class="big-num" style="color:var(--gold);margin:6px 0 2px">${p.roundScore}</div>
+    <div class="mini" style="margin-bottom:22px">Total général : <b>${p.total} pts</b></div>
+    <button class="btn" id="next">${more?'Au joueur suivant →':'Voir les résultats de la manche'}</button>
+  </div></div>`;
+  confetti(60);
+  $("#next").onclick=()=>{ more?startRoundForNext():endRound(); };
+  snap();
+}
+
+/* ---------- MANCHE 1 : SPRINT (2 min) ---------- */
+function playSprint(pi){
+  const DUR=120; // secondes
+  const pool=buildPool(); const ordered=(G.theme==='__logic__');
+  const items=take(pool, 400, ordered);
+  let idx=0, streak=0, correct=0, answered=0;
+  const p=G.players[pi]; p.roundScore=0;
+  let endAt=Date.now()+DUR*1000;
+
+  function frame(){
+    const q=makeQCM(items[idx%items.length]);
+    renderSprintQ(q);
+  }
+  function renderSprintQ(q){
+    app.innerHTML=`<div class="screen">
+      <div class="tbar">
+        <span class="pill">⏱️ Sprint</span>
+        <span class="pill" style="background:rgba(255,210,63,.12)">👤 ${esc(p.name)}</span>
+        <span class="serie" id="serie">${streak>=2?('🔥 série '+streak):''}</span>
+      </div>
+      <div class="timerwrap"><div class="timerbar" id="tb"></div></div>
+      <div class="tbar"><span class="mini" id="count">${correct} bonne(s) réponse(s)</span><span class="pts" style="font-family:'Fredoka';font-weight:700;color:var(--gold)" id="sc">${p.roundScore} pts</span></div>
+      ${q.theme?`<span class="chip" style="background:rgba(160,107,255,.18);color:#d9c6ff">${esc(q.theme)}${q.lvl?' · niv.'+q.lvl:''}</span>`:''}
+      <div class="q">${esc(q.q)}</div>
+      <div class="opts" id="opts">${q.options.map((o,i)=>`<button class="opt" data-i="${i}"><span class="key">${'ABCD'[i]}</span><span>${esc(o.t)}</span></button>`).join('')}</div>
+    </div>`;
+    const opts=[...app.querySelectorAll('.opt')];
+    opts.forEach((b,i)=>b.onclick=()=>{
+      opts.forEach(x=>x.disabled=true);
+      const ok=q.options[i].ok; answered++;
+      if(ok){ b.classList.add('good'); correct++; streak++;
+        const bonus=Math.min(streak-1,8)*10; const g=50+bonus; p.roundScore+=g; beep('ok'); if(bonus)flyScore('+'+g);
+      }else{ b.classList.add('bad'); opts.find(x=>q.options[+x.dataset.i].ok)?.classList.add('good'); streak=0; beep('no'); }
+      idx++;
+      setTimeout(()=>{ if(Date.now()<endAt) frame(); }, ok?260:520);
+    });
+  }
+  frame();
+  // chrono global
+  T=setInterval(()=>{
+    const left=Math.max(0,endAt-Date.now());
+    const tb=$("#tb"); if(tb){tb.style.width=(left/(DUR*1000)*100)+'%'; tb.classList.toggle('low',left<20000);}
+    const sc=$("#sc"); if(sc)sc.textContent=p.roundScore+' pts';
+    const ct=$("#count"); if(ct)ct.textContent=correct+' bonne(s) réponse(s)';
+    const se=$("#serie"); if(se)se.textContent=streak>=2?('🔥 série '+streak):'';
+    if(left<=0){ clearT(); finishPlayerTurn(pi,p.roundScore); }
+  },100);
+}
+
+/* ---------- MANCHE 2 : QCM ---------- */
+function playQCM(pi){
+  const N=6, PERQ=15;
+  const ordered=(G.theme==='__logic__');
+  const items=take(buildPool(),N,ordered);
+  let i=0,streak=0; const p=G.players[pi]; p.roundScore=0;
+  function next(){ if(i>=N)return finishPlayerTurn(pi,p.roundScore); showQ(makeQCM(items[i])); }
+  function showQ(q){
+    let endAt=Date.now()+PERQ*1000, locked=false;
+    app.innerHTML=`<div class="screen">
+      <div class="tbar"><span class="pill">📋 QCM · ${i+1}/${N}</span><span class="pill" style="background:rgba(255,210,63,.12)">👤 ${esc(p.name)}</span><span class="serie">${streak>=2?('🔥 '+streak):''}</span></div>
+      <div class="timerwrap"><div class="timerbar" id="tb"></div></div>
+      ${q.theme?`<span class="chip" style="background:rgba(160,107,255,.18);color:#d9c6ff">${esc(q.theme)}${q.lvl?' · niv.'+q.lvl:''}</span>`:''}
+      <div class="q">${esc(q.q)}</div>
+      <div class="opts">${q.options.map((o,k)=>`<button class="opt" data-k="${k}"><span class="key">${'ABCD'[k]}</span><span>${esc(o.t)}</span></button>`).join('')}</div>
+      <div class="feedback" id="fb"></div>
+    </div>`;
+    const opts=[...app.querySelectorAll('.opt')];
+    function answer(k){ if(locked)return;locked=true;clearT();
+      opts.forEach(x=>x.disabled=true);
+      const left=Math.max(0,endAt-Date.now());
+      const ok=k!=null&&q.options[k].ok;
+      opts.forEach(x=>{if(q.options[+x.dataset.k].ok)x.classList.add('good');});
+      if(ok){ streak++; const speed=Math.round(left/(PERQ*1000)*60); const sb=Math.min(streak-1,6)*15; const g=100+speed+sb;
+        p.roundScore+=g; beep('ok'); flyScore('+'+g);
+        $("#fb").className='feedback ok'; $("#fb").textContent=`Bravo ! +${g}${sb?` (série +${sb})`:''}`;
+      }else{ if(k!=null)opts[k].classList.add('bad'); streak=0; beep('no');
+        $("#fb").className='feedback no'; $("#fb").textContent=k==null?'Temps écoulé !':'Raté !';
+      }
+      i++; setTimeout(next, 1100);
+    }
+    opts.forEach(b=>b.onclick=()=>answer(+b.dataset.k));
+    T=setInterval(()=>{const left=Math.max(0,endAt-Date.now());const tb=$("#tb");if(tb){tb.style.width=(left/(PERQ*1000)*100)+'%';tb.classList.toggle('low',left<5000);}if(left<=0)answer(null);},100);
+  }
+  next();
+}
+
+/* ---------- MANCHE 3 : LE DUO (coup d'envoi) ---------- */
+function playDuo(pi){
+  const N=5, PERQ=20;
+  const ordered=(G.theme==='__logic__');
+  const items=take(buildPool(),N,ordered);
+  let i=0,streak=0; const p=G.players[pi]; p.roundScore=0;
+  function next(){ if(i>=N)return finishPlayerTurn(pi,p.roundScore); showQ(items[i]); }
+  function showQ(item){
+    // deux propositions : la bonne + une mauvaise. Une est révélée, l'autre cachée.
+    const wrong=item.w[Math.random()*item.w.length|0];
+    const correctLeft=Math.random()<.5;              // la bonne réponse est-elle à gauche ?
+    const shownLeft=Math.random()<.5;                // quelle carte est dévoilée ?
+    const left ={val:correctLeft?item.a:wrong, ok:correctLeft};
+    const right={val:correctLeft?wrong:item.a, ok:!correctLeft};
+    left.shown=shownLeft; right.shown=!shownLeft;
+    let endAt=Date.now()+PERQ*1000, locked=false;
+    const card=(side,data)=>`<div class="duocard ${data.shown?'':'hidden-card'}" data-side="${side}">
+        <div class="tag">${data.shown?'Proposition dévoilée':'Proposition cachée'}</div>
+        <div class="val">${data.shown?esc(data.val):'❓'}</div>
+        <div class="mini">${data.shown?'Je parie que c\'est juste':'Je tente le mystère'}</div>
+      </div>`;
+    app.innerHTML=`<div class="screen">
+      <div class="tbar"><span class="pill">🎯 Le Duo · ${i+1}/${N}</span><span class="pill" style="background:rgba(255,210,63,.12)">👤 ${esc(p.name)}</span><span class="serie">${streak>=2?('🔥 '+streak):''}</span></div>
+      <div class="timerwrap"><div class="timerbar" id="tb"></div></div>
+      ${item.theme?`<span class="chip" style="background:rgba(160,107,255,.18);color:#d9c6ff">${esc(item.theme)}${item.lvl?' · niv.'+item.lvl:''}</span>`:''}
+      <div class="q">${esc(item.q)}</div>
+      <div class="duo">${card('L',left)}${card('R',right)}</div>
+      <div class="feedback" id="fb" style="margin-top:14px">Une bonne réponse se cache dans l'une des deux cartes…</div>
+    </div>`;
+    const cards=[...app.querySelectorAll('.duocard')];
+    const data={L:left,R:right};
+    function answer(side){ if(locked)return;locked=true;clearT();
+      cards.forEach(c=>c.classList.add('locked'));
+      const left2=Math.max(0,endAt-Date.now());
+      // révèle les deux valeurs
+      cards.forEach(c=>{const d=data[c.dataset.side];c.querySelector('.val').textContent=d.val;c.classList.toggle('good',d.ok);c.classList.toggle('bad',!d.ok);c.querySelector('.tag').textContent=d.ok?'✓ Bonne réponse':'✗ Mauvaise';});
+      const ok=side&&data[side].ok;
+      if(ok){ streak++; const sb=Math.min(streak-1,6)*25; const g=150+sb; p.roundScore+=g; beep('ok'); flyScore('+'+g);
+        $("#fb").className='feedback ok'; $("#fb").textContent=`Pari gagné ! +${g}${sb?` (série +${sb})`:''}`;
+      }else{ streak=0; beep('no'); $("#fb").className='feedback no'; $("#fb").textContent=side?'Perdu, c\'était l\'autre carte !':'Temps écoulé !'; }
+      i++; setTimeout(next,1400);
+    }
+    cards.forEach(c=>c.onclick=()=>answer(c.dataset.side));
+    T=setInterval(()=>{const l=Math.max(0,endAt-Date.now());const tb=$("#tb");if(tb){tb.style.width=(l/(PERQ*1000)*100)+'%';tb.classList.toggle('low',l<6000);}if(l<=0)answer(null);},100);
+  }
+  next();
+}
+
+/* ---------- MANCHE 4 : VRAI OU FAUX ---------- */
+function playVF(pi){
+  const N=6, PERQ=12;
+  const ordered=(G.theme==='__logic__');
+  const items=take(buildPool(),N,ordered);
+  let i=0,streak=0; const p=G.players[pi]; p.roundScore=0;
+  function next(){ if(i>=N)return finishPlayerTurn(pi,p.roundScore); showQ(items[i]); }
+  function showQ(item){
+    const useTrue=Math.random()<.5; // propose-t-on la bonne réponse ?
+    const proposed=useTrue?item.a:item.w[Math.random()*item.w.length|0];
+    const answerIsTrue=useTrue;
+    let endAt=Date.now()+PERQ*1000, locked=false;
+    app.innerHTML=`<div class="screen">
+      <div class="tbar"><span class="pill">⚖️ Vrai ou Faux · ${i+1}/${N}</span><span class="pill" style="background:rgba(255,210,63,.12)">👤 ${esc(p.name)}</span><span class="serie">${streak>=2?('🔥 '+streak):''}</span></div>
+      <div class="timerwrap"><div class="timerbar" id="tb"></div></div>
+      ${item.theme?`<span class="chip" style="background:rgba(160,107,255,.18);color:#d9c6ff">${esc(item.theme)}${item.lvl?' · niv.'+item.lvl:''}</span>`:''}
+      <div class="q">${esc(item.q)}</div>
+      <div class="card" style="text-align:center;padding:18px;margin-bottom:6px"><div class="mini">La réponse proposée est…</div><div style="font-family:'Fredoka';font-weight:700;font-size:clamp(22px,5vw,30px);margin-top:4px">« ${esc(proposed)} »</div></div>
+      <div class="vf">
+        <button class="vfbtn vrai" data-v="1">✓ VRAI</button>
+        <button class="vfbtn faux" data-v="0">✗ FAUX</button>
+      </div>
+      <div class="feedback" id="fb"></div>
+    </div>`;
+    const btns=[...app.querySelectorAll('.vfbtn')];
+    function answer(v){ if(locked)return;locked=true;clearT();
+      btns.forEach(b=>b.disabled=true);
+      const left=Math.max(0,endAt-Date.now());
+      const ok=v!=null&&(v===(answerIsTrue?1:0));
+      const rightBtn=btns.find(b=>+b.dataset.v===(answerIsTrue?1:0));
+      rightBtn.classList.add('good');
+      if(ok){ streak++; const speed=Math.round(left/(PERQ*1000)*50); const sb=Math.min(streak-1,6)*15; const g=80+speed+sb; p.roundScore+=g; beep('ok'); flyScore('+'+g);
+        $("#fb").className='feedback ok'; $("#fb").textContent=`Exact ! +${g}${sb?` (série +${sb})`:''}`;
+      }else{ if(v!=null)btns.find(b=>+b.dataset.v===v).classList.add('bad'); streak=0; beep('no');
+        $("#fb").className='feedback no'; $("#fb").textContent=(v==null?'Temps écoulé ! ':'Raté ! ')+`La bonne réponse était « ${esc(item.a)} ».`;
+      }
+      i++; setTimeout(next,1300);
+    }
+    btns.forEach(b=>b.onclick=()=>answer(+b.dataset.v));
+    T=setInterval(()=>{const l=Math.max(0,endAt-Date.now());const tb=$("#tb");if(tb){tb.style.width=(l/(PERQ*1000)*100)+'%';tb.classList.toggle('low',l<4000);}if(l<=0)answer(null);},100);
+  }
+  next();
+}
+
+/* ---------- Fin de manche : résultats ---------- */
+function endRound(){
+  clearT();
+  const r=ROUNDS[G.roundIndex];
+  const sorted=[...G.players].sort((a,b)=>b.roundScore-a.roundScore);
+  const best=sorted[0].roundScore;
+  const winners=sorted.filter(p=>p.roundScore===best&&best>0);
+  winners.forEach(p=>p.manches++);
+  app.innerHTML=`<div class="screen">
+    ${stepsBar()}
+    <div class="card center">
+      <div style="font-size:52px">${r.emo}</div>
+      <h2 style="margin:4px 0">Manche « ${r.name} » terminée</h2>
+      <div class="sub" style="margin-bottom:16px">${winners.length===G.players.length&&G.players.length>1?'Égalité !':(winners.length?('🏅 Manche remportée par '+winners.map(w=>esc(w.name)).join(' & ')):'Personne ne marque cette fois…')}</div>
+      <div style="text-align:left">
+        ${sorted.map((p,i)=>`<div class="lb ${p.roundScore===best&&best>0?'win':''}"><div class="rank">${i===0&&best>0?'🏅':i+1}</div><div class="nm">${esc(p.name)}</div><div class="pts">+${p.roundScore}</div></div>`).join('')}
+      </div>
+    </div>
+    ${miniStandings()}
+    <button class="btn" id="cont" style="margin-top:16px">${G.roundIndex<ROUNDS.length-1?'Manche suivante →':'🏆 Grande finale !'}</button>
+  </div>`;
+  if(winners.length)confetti(90);
+  $("#cont").onclick=()=>{
+    if(G.roundIndex<ROUNDS.length-1){ G.roundIndex++; G.screen='roundIntro'; snap(); render(); }
+    else{ G.screen='final'; snap(); render(); }
+  };
+  snap();
+}
+
+/* ---------- Écran final ---------- */
+function screenFinal(){
+  clearT();
+  const sorted=[...G.players].sort((a,b)=>b.total-a.total||b.manches-a.manches);
+  const champ=sorted[0];
+  const solo=G.players.length===1;
+  app.innerHTML=`<div class="screen">
+    <div class="center" style="margin-bottom:14px">
+      <div style="font-size:70px" class="crown">👑</div>
+      <h1 style="font-size:clamp(30px,8vw,48px);background:linear-gradient(120deg,var(--gold),var(--gold2));-webkit-background-clip:text;background-clip:text;color:transparent">${solo?'Partie terminée !':esc(champ.name)+' remporte la partie !'}</h1>
+      <div class="sub">${solo?('Score final : '+champ.total+' points'):'Classement final sur les 4 manches'}</div>
+    </div>
+    <div class="card">
+      ${sorted.map((p,i)=>`<div class="lb ${i===0?'win':''}">
+        <div class="rank">${['🥇','🥈','🥉'][i]||(i+1)}</div>
+        <div class="nm">${esc(p.name)}</div>
+        <div class="pill" style="margin-right:6px">${p.manches} 🏅</div>
+        <div class="pts">${p.total}</div></div>`).join('')}
+      <div class="statbox" style="margin-top:14px">
+        <div><div class="n">${champ.total}</div><div class="l">Meilleur score</div></div>
+        <div><div class="n">4</div><div class="l">Manches jouées</div></div>
+        <div><div class="n">${themeLabel().replace(/^\S+\s/,'')}</div><div class="l">Thème</div></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:16px">
+      <button class="btn" id="again" style="flex:1">🔁 Rejouer (mêmes joueurs)</button>
+      <button class="btn ghost" id="home" style="flex:1">🏠 Nouveau paramétrage</button>
+    </div>
+  </div>`;
+  confetti(180);
+  $("#again").onclick=()=>{ const names=G.players.map(p=>p.name), th=G.theme; G=newGame(names,th); snap(); render(); };
+  $("#home").onclick=()=>{ G=null; snap(); render(); };
+  snap();
+}
+
+/* ============================= SAUVEGARDE (hot reload) ============================= */
+function snapState(){
+  if(!G)return{screen:'home',setup};
+  // on ne sauvegarde que les écrans stables (pas en plein milieu d'une question)
+  const stable=(G.screen==='roundIntro'||G.screen==='final');
+  return {screen:stable?G.screen:'roundIntro',
+    g:{players:G.players.map(p=>({name:p.name,total:p.total,manches:p.manches})),theme:G.theme,roundIndex:G.roundIndex}};
+}
+function snap(){ try{window.claude?.hot?.snapshot?.(snapState);}catch(e){} }
+function restore(d){
+  if(d&&d.g){ G={players:d.g.players.map(p=>({...p,roundScore:0})),theme:d.g.theme,roundIndex:d.g.roundIndex,screen:(d.screen==='final'?'final':'roundIntro')}; }
+  else { G=null; if(d&&d.setup)setup=d.setup; }
+  render();
+}
+
+/* ============================= BOOT ============================= */
+// Raccourcis clavier A/B/C/D et V/F pendant les questions
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();
+  const map={'a':0,'b':1,'c':2,'d':3};
+  if(k in map){const o=app.querySelectorAll('.opt');if(o[map[k]]&&!o[map[k]].disabled)o[map[k]].click();}
+  if(k==='v'){const b=app.querySelector('.vfbtn.vrai');if(b&&!b.disabled)b.click();}
+  if(k==='f'){const b=app.querySelector('.vfbtn.faux');if(b&&!b.disabled)b.click();}
+});
+if(window.claude?.hot?.ready){ window.claude.hot.ready(d=>restore(d||{})); }
+else { render(); }
+</script>
+</body>
+</html>
